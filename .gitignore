@@ -3,4 +3,6 @@ artifacts/
 cache/
 build/
 .deployer.json
+.hunter.json
 deploy.json
+questpot-page.zip

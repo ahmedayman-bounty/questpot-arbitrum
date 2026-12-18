@@ -20,7 +20,10 @@ async function main() {
   const hunter = new ethers.Wallet(hunterKey, provider);
 
   const load = n => JSON.parse(fs.readFileSync('build/' + n + '.json', 'utf8'));
-  const save = () => fs.writeFileSync('deploy.json', JSON.stringify({ ...state, hunterKey, hunter: hunter.address, poster: poster.address, chainId: 421614, rpc: RPC }, null, 2));
+  // deploy.json is public: it is what the page reads. No key material goes in it.
+  // The hunter's signing key lives in .hunter.json, which .gitignore excludes.
+  fs.writeFileSync('.hunter.json', JSON.stringify({ address: hunter.address, privateKey: hunterKey }, null, 2));
+  const save = () => fs.writeFileSync('deploy.json', JSON.stringify({ ...state, hunter: hunter.address, poster: poster.address, chainId: 421614, rpc: RPC }, null, 2));
   save();
 
   const txs = [];
@@ -52,6 +55,17 @@ async function main() {
     txs.push({ step: 'deploy QuestPot', tx: c.deploymentTransaction().hash, address: state.contract });
     save();
     console.log('questpot', state.contract);
+  }
+
+  // The hunter submits a finding, which is a transaction, so it needs a little
+  // testnet gas of its own.
+  if (!state.fundedHunter) {
+    const hb = await provider.getBalance(hunter.address);
+    if (hb < ethers.parseEther('0.0005')) {
+      const t = await (await poster.sendTransaction({ to: hunter.address, value: ethers.parseEther('0.001') })).wait();
+      txs.push({ step: 'fund the hunter with 0.001 testnet ETH for its own transactions', tx: t.hash });
+    }
+    state.fundedHunter = true; save();
   }
 
   const q = new ethers.Contract(state.contract, load('QuestPot').abi, poster);
