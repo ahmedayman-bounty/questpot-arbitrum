@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>questpot on Arbitrum — escrowed bounty pots in USDG</title>
+<meta name="description" content="Bounty money that is already on chain. A poster escrows the reward in a QuestPot contract on Arbitrum and the contract pays each accepted finding out of that pot's own budget." />
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#11151a; --line:#1e252e; --ink:#e8edf3; --dim:#8b98a8;
+    --accent:#28a0f0; --accent2:#9ef01a; --warn:#f5b942;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line);padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;margin:28px 0 14px}
+  .lede{color:var(--dim);font-size:17px;max-width:70ch}
+  .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:34px 0 10px}
+  .stat{background:var(--panel);padding:18px 20px}
+  .stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .stat .v{font-size:28px;font-weight:650;letter-spacing:-.02em;margin-top:6px}
+  .stamp{font-family:var(--mono);font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px;margin-bottom:40px}
+  .stamp .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:p 2s infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
+  h2{font-size:20px;letter-spacing:-.01em;margin:44px 0 14px}
+  .pots{display:grid;gap:14px}
+  .pot{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .pot .top{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+  .pot h3{margin:0;font-size:17px;letter-spacing:-.01em}
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .tag.open{color:var(--accent2);border-color:#2b3a1c}
+  .tag.closed{color:var(--warn);border-color:#3a3320}
+  .rows{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .rows .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .rows .v{font-family:var(--mono);font-size:14px;margin-top:3px}
+  .mono{font-family:var(--mono);font-size:13px;word-break:break-all}
+  ul.guards{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  ul.guards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--dim);font-size:15px}
+  ul.guards b{color:var(--ink);font-weight:600}
+  .txs{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .txs li{display:flex;justify-content:space-between;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:14px}
+  .txs .step{color:var(--dim)}
+  .txs .hash{font-family:var(--mono);font-size:12.5px}
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--dim)}
+  footer{margin:56px 0 40px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:13px;display:grid;gap:8px}
+  @media(max-width:720px){.strip{grid-template-columns:1fr}.rows{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand"><span class="dot"></span> questpot <span class="kicker" style="margin-left:6px">on Arbitrum</span></div>
+</header>
+
+<main class="wrap">
+  <p class="kicker" style="margin-top:34px">escrowed bounty pots · USDG</p>
+  <h1>Bounty money that is already on chain.</h1>
+  <p class="lede">A poster opens a pot and escrows the reward in a QuestPot contract before anyone starts work. The contract pays each accepted finding out of that pot's own budget, so a promise is never the thing you are trusting.</p>
+
+  <div class="strip">
+    <div class="stat"><div class="k">Pots opened</div><div class="v" id="stat-pots">—</div></div>
+    <div class="stat"><div class="k">Held in escrow</div><div class="v" id="stat-escrow">—</div></div>
+    <div class="stat"><div class="k">Paid to hunters</div><div class="v" id="stat-paid">—</div></div>
+  </div>
+  <div class="stamp"><span class="pulse" id="dot"></span><span id="live-label">reading the contract…</span></div>
+
+  <h2>Pots</h2>
+  <div class="pots" id="pots"><div class="empty">Loading the contract…</div></div>
+
+  <h2>What the contract enforces</h2>
+  <ul class="guards">
+    <li><b>Pots never share money.</b> Every payout is checked against that pot's own budget and decremented in the same call, so a pot that runs dry cannot reach another pot's escrow.</li>
+    <li><b>Closing refunds only what is left</b> of that pot's own budget, and only the poster can close.</li>
+    <li><b>One payment per finding.</b> The same hunter cannot submit the same hash twice to a pot.</li>
+    <li><b>The escrow is what actually arrived.</b> The budget is measured from the token transfer, not from the number the poster typed.</li>
+    <li><b>The deadline is exclusive.</b> No finding arrives at or after it; work that arrived before it can still be paid.</li>
+  </ul>
+
+  <h2>Proof</h2>
+  <ul class="txs" id="txs"><li><span class="step">no transactions recorded yet</span></li></ul>
+
+  <footer>
+    <div>Contract <span class="mono" id="contract">not deployed</span></div>
+    <div>Token <span class="mono" id="token">not deployed</span></div>
+    <div id="links"></div>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
+const EXPLORER = "https://sepolia.arbiscan.io";
+const ABI = [
+  "function potsCount() view returns (uint256)",
+  "function pot(uint256 id) view returns (address poster, string title, uint256 reward, uint256 budget, uint256 paid, uint32 findingCount, uint64 deadline, bool closed)",
+  "function token() view returns (address)",
+  "function decimals() view returns (uint8)"
+];
+const DECIMALS_ABI = ["function decimals() view returns (uint8)"];
+const $ = id => document.getElementById(id);
+const fmt = (v, d) => {
+  const s = Number(v) / 10 ** d;
+  return s.toLocaleString(undefined, { maximumFractionDigits: 2 });
+};
+const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "—";
+
+let cfg = null;
+
+async function loadConfig() {
+  try {
+    const r = await fetch("./deploy.json", { cache: "no-store" });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+function renderTxs(c) {
+  const list = $("txs");
+  if (!c || !c.txs || !c.txs.length) { list.innerHTML = '<li><span class="step">no transactions recorded yet</span></li>'; return; }
+  list.innerHTML = c.txs.map(t => `
+    <li><span class="step">${t.step}</span>
+      <a class="hash" href="${EXPLORER}/tx/${t.tx}" target="_blank" rel="noopener">${t.tx.slice(0, 10)}…${t.tx.slice(-6)}</a>
+    </li>`).join("");
+}
+
+function renderPots(pots, decimals) {
+  const box = $("pots");
+  if (!pots.length) { box.innerHTML = '<div class="empty">The contract is live but no pot has been opened yet.</div>'; return; }
+  box.innerHTML = pots.map(p => `
+    <div class="pot">
+      <div class="top">
+        <h3>${p.title || "(untitled pot)"}</h3>
+        <span class="tag ${p.closed ? "closed" : "open"}">${p.closed ? "closed" : "open"}</span>
+      </div>
+      <div class="mono" style="color:var(--dim);font-size:12px;margin-top:4px">poster ${short(p.poster)}</div>
+      <div class="rows">
+        <div><div class="k">Reward / finding</div><div class="v">${fmt(p.reward, decimals)} USDG</div></div>
+        <div><div class="k">Escrow left</div><div class="v">${fmt(p.budget, decimals)} USDG</div></div>
+        <div><div class="k">Paid out</div><div class="v">${fmt(p.paid, decimals)} USDG</div></div>
+        <div><div class="k">Deadline</div><div class="v">${new Date(Number(p.deadline) * 1000).toISOString().slice(0, 10)}</div></div>
+      </div>
+    </div>`).join("");
+}
+
+function snapshot(c) {
+  const d = 6;
+  const s = c && c.stateAfter && c.stateAfter.pot1;
+  if (!s) return false;
+  $("stat-pots").textContent = "1";
+  $("stat-escrow").textContent = fmt(s.budget, d) + " USDG";
+  $("stat-paid").textContent = fmt(s.paid, d) + " USDG";
+  renderPots([{ poster: s.poster, title: s.title, reward: s.reward, budget: s.budget, paid: s.paid, deadline: 0, closed: s.closed }], d);
+  return true;
+}
+
+async function main() {
+  cfg = await loadConfig();
+  if (cfg && cfg.contract) {
+    $("contract").innerHTML = `<a href="${EXPLORER}/address/${cfg.contract}" target="_blank" rel="noopener">${cfg.contract}</a>`;
+    $("token").innerHTML = cfg.token ? `<a href="${EXPLORER}/address/${cfg.token}" target="_blank" rel="noopener">${cfg.token}</a>` : "not deployed";
+    renderTxs(cfg);
+  }
+  if (!cfg || !cfg.contract) {
+    $("dot").style.background = "var(--warn)";
+    $("dot").style.boxShadow = "0 0 12px var(--warn)";
+    $("live-label").textContent = "not deployed yet · the contract address lands here when it is";
+    $("pots").innerHTML = '<div class="empty">No contract yet. The page reads <span class="mono">deploy.json</span> next to it, so it starts working the moment a deployment writes one.</div>';
+    return;
+  }
+  try {
+    const provider = new ethers.JsonRpcProvider(RPC);
+    const c = new ethers.Contract(cfg.contract, ABI, provider);
+    let decimals = 6;
+    try {
+      const tk = new ethers.Contract(await c.token(), DECIMALS_ABI, provider);
+      decimals = Number(await tk.decimals());
+    } catch { /* default 6 */ }
+    const count = Number(await c.potsCount());
+    const pots = [];
+    for (let i = 1; i <= count; i++) {
+      const p = await c.pot(i);
+      pots.push({ poster: p.poster, title: p.title, reward: p.reward, budget: p.budget, paid: p.paid, deadline: p.deadline, closed: p.closed });
+    }
+    const escrow = pots.reduce((a, p) => a + p.budget, 0n);
+    const paid = pots.reduce((a, p) => a + p.paid, 0n);
+    $("stat-pots").textContent = String(count);
+    $("stat-escrow").textContent = fmt(escrow, decimals) + " USDG";
+    $("stat-paid").textContent = fmt(paid, decimals) + " USDG";
+    renderPots(pots, decimals);
+    $("live-label").textContent = `live · arbitrum sepolia · read ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    const ok = snapshot(cfg);
+    $("live-label").textContent = ok
+      ? "RPC unreachable · showing the state recorded at deploy time, labelled as a snapshot"
+      : "RPC unreachable · no snapshot available";
+    $("dot").style.background = "var(--warn)";
+  }
+}
+main();
+</script>
+</body>
+</html>
